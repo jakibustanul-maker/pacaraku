@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Happy Birthday Asatullaini</title>
+  <style>
+    :root {
+      --bg: #050508;
+      --pink: #ff4fa3;
+      --pink-soft: #ff99c8;
+      --card-bg: #ffffff;
+      --text: #1c1922;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: #fff;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+    }
+
+    canvas#fx {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    /* Overlay teks intro / countdown */
+    #intro-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      text-align: center;
+      padding: 24px;
+    }
+
+    #intro-text {
+      font-size: clamp(3.2rem, 11vw, 7.5rem);
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: var(--pink);
+      text-shadow:
+        0 0 18px rgba(255, 79, 163, 0.75),
+        0 0 46px rgba(255, 79, 163, 0.4);
+      opacity: 0;
+      transform: scale(0.84);
+      transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #intro-text.show {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Stage utama setelah intro */
+    #stage {
+      position: fixed;
+      inset: 0;
+      z-index: 4;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    #stage.active {
+      display: flex;
+    }
+
+    /* Kartu interaktif (mirip amplop/kartu swipe) */
+    .deck-wrap {
+      position: relative;
+      width: min(92vw, 520px);
+      height: min(76vh, 540px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card {
+      position: absolute;
+      inset: 0;
+      background: var(--card-bg);
+      color: var(--text);
+      border-radius: 26px;
+      padding: 22px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transform-origin: 50% 85%;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+      cursor: grab;
+      touch-action: pan-y;
+    }
+
+    .card.hidden-card {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(120%) rotate(14deg);
+    }
+
+    .card-header {
+      text-align: center;
+      padding: 14px 18px;
+      border-radius: 18px;
+      background: #fff5fa;
+      border: 1px solid #ffd4e8;
+      font-weight: 700;
+      font-size: clamp(1rem, 2.5vw, 1.2rem);
+    }
+
+    .card-header span.heart {
+      color: var(--pink);
+    }
+
+    .photo-pair {
+      flex: 1;
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    .photo-pair img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 18px;
+      background: #f2eef5;
+    }
+
+    .cover-art {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .cover-art svg {
+      width: min(56vw, 240px);
+      height: auto;
+    }
+
+    .hint {
+      font-size: 0.9rem;
+      color: #6b6478;
+      text-align: center;
+      margin-top: 10px;
+    }
+
+    /* Kolase hati dari foto */
+    #heart-collage {
+      position: relative;
+      width: min(92vw, 640px);
+      height: min(76vh, 540px);
+      display: none;
+    }
+
+    #heart-collage.active {
+      display: block;
+    }
+
+    .tile {
+      position: absolute;
+      width: clamp(54px, 11vw, 84px);
+      height: clamp(54px, 11vw, 84px);
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid rgba(255, 153, 200, 0.9);
+      box-shadow: 0 0 18px rgba(255, 79, 163, 0.45);
+      transform: translate(-50%, -50%) scale(0.2);
+      opacity: 0;
+      transition:
+        left 1.1s cubic-bezier(0.2, 0.9, 0.25, 1),
+        top 1.1s cubic-bezier(0.2, 0.9, 0.25, 1),
+        transform 0.9s cubic-bezier(0.2, 0.9, 0.25, 1),
+        opacity 0.6s ease;
+    }
+
+    .tile.assembled {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Kontrol pojok kanan atas */
+    .controls {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 10;
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn {
+      background: rgba(20, 20, 30, 0.72);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(8px);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      border-color: var(--pink);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fx"></canvas>
+
+  <div class="controls">
+    <button class="btn" id="btn-music">Musik: OFF</button>
+    <button class="btn" id="btn-replay">Ulangi</button>
+  </div>
+
+  <div id="intro-overlay">
+    <div id="intro-text">2</div>
+  </div>
+
+  <div id="stage">
+    <div class="deck-wrap" id="deck">
+      <!-- Kartu 0: Cover amplop -->
+      <div class="card" data-index="0">
+        <div class="cover-art">
+          <svg viewBox="0 0 240 200" fill="none">
+            <rect x="20" y="25" width="200" height="150" rx="18" fill="#fff3f9" stroke="#ff4fa3" stroke-width="4"/>
+            <path d="M68 158c0-24 14-38 26-38s20 14 20 38" fill="#ffd6e8" stroke="#ff4fa3" stroke-width="3"/>
+            <path d="M126 158c0-24 14-38 26-38s20 14 20 38" fill="#ffd6e8" stroke="#ff4fa3" stroke-width="3"/>
+            <path d="M120 105c-10-14-32-12-32 6 0 16 32 34 32 34s32-18 32-34c0-18-22-20-32-6z" fill="#ff4fa3"/>
+          </svg>
+          <div style="font-weight:800;font-size:1.25rem;">Buka Kartu Ucapan</div>
+        </div>
+        <div class="hint">Klik atau geser kartu ke kanan</div>
+      </div>
+
+      <!-- Kartu 1 -->
+      <div class="card" data-index="1">
+        <div class="card-header">Happy Birthday Sayang <span class="heart">♥</span></div>
+        <div class="photo-pair">
+          <img src="IMG.jpg.jpg" alt="Foto 1" />
+          <img src="IMG_5019.jpg" alt="Foto 2" />
+        </div>
+        <div class="hint">Geser / klik untuk lanjut (1/2)</div>
+      </div>
+
+      <!-- Kartu 2 -->
+      <div class="card" data-index="2">
+        <div class="card-header">As long as you're smiling, I'm happy. Stay happy, my love.</div>
+        <div class="photo-pair">
+          <img src="IMG_5402.jpg" alt="Foto 3" />
+          <img src="IMG_5518.jpg" alt="Foto 4" />
+        </div>
+        <div class="hint">Geser / klik untuk lihat kejutan hati (2/2)</div>
+      </div>
+    </div>
+
+    <div id="heart-collage"></div>
+  </div>
+
+  <!-- Opsional: ganti src dengan file mp3 lokalmu -->
+  <audio id="bgm" loop preload="none">
+    <source src="music.mp3" type="audio/mpeg" />
+  </audio>
+
+  <script>
+    const PHOTOS = [
+      "IMG_5421.jpg",
+      "IMG_4477.jpg",
+      "IMG_2218.jpg",
+      "IMG_2091.jpg",
+      "IMG_5401.jpg",
+      "IMG_3682.jpg",
+    ];
+
+    const INTRO_STEPS = [
+      { text: "3", duration: 1100 },
+      { text: "2", duration: 1100 },
+      { text: "1", duration: 1100 },
+      { text: "HAPPY", duration: 1300 },
+      { text: "BIRTHDAY", duration: 1300 },
+      { text: "TO", duration: 1000 },
+      { text: "ASATULLAINI", duration: 1500 },
+      { text: "♥", duration: 1300 }
+    ];
+
+    const canvas = document.getElementById("fx");
+    const ctx = canvas.getContext("2d");
+    const introText = document.getElementById("intro-text");
+    const stage = document.getElementById("stage");
+    const deck = document.getElementById("deck");
+    const collage = document.getElementById("heart-collage");
+    const bgm = document.getElementById("bgm");
+    const btnMusic = document.getElementById("btn-music");
+    const btnReplay = document.getElementById("btn-replay");
+
+    let mode = "matrix"; // "matrix" | "stars"
+    let drops = [];
+    let stars = [];
+    let animId = null;
+    let timeouts = [];
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const fontSize = 18;
+      const cols = Math.floor(canvas.width / fontSize);
+      drops = Array.from({ length: cols }, () => Math.random() * -40);
+
+      stars = Array.from({ length: 120 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.8 + 0.4,
+        a: Math.random(),
+        da: (Math.random() * 0.02 + 0.005) * (Math.random() < 0.5 ? 1 : -1)
+      }));
+    }
+
+    function drawFrame() {
+      if (mode === "matrix") {
+        ctx.fillStyle = "rgba(5, 5, 8, 0.14)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const fontSize = 18;
+        ctx.font = `700 ${fontSize}px monospace`;
+        const glyphs = "01♥✦✧ASATULLAINI";
+
+        for (let i = 0; i < drops.length; i++) {
+          const ch = glyphs[Math.floor(Math.random() * glyphs.length)];
+          const x = i * fontSize;
+          const y = drops[i] * fontSize;
+
+          ctx.fillStyle = Math.random() > 0.92 ? "#ffd6ea" : "#ff4fa3";
+          ctx.fillText(ch, x, y);
+
+          if (y > canvas.height && Math.random() > 0.975) {
+            drops[i] = 0;
+          }
+          drops[i] += 0.65 + Math.random() * 0.55;
+        }
+      } else {
+        ctx.fillStyle = "#050508";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        for (const s of stars) {
+          s.a += s.da;
+          if (s.a <= 0.1 || s.a >= 1) s.da *= -1;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 225, 240, ${s.a.toFixed(2)})`;
+          ctx.fill();
+        }
+      }
+      animId = requestAnimationFrame(drawFrame);
+    }
+
+    function clearTimers() {
+      timeouts.forEach(clearTimeout);
+      timeouts = [];
+    }
+
+    function setupDeck() {
+      const cards = [...deck.querySelectorAll(".card")];
+      cards.reverse().forEach((card, idx) => {
+        card.classList.remove("hidden-card");
+        card.style.zIndex = String(idx + 1);
+        card.style.transform = `scale(${1 - (cards.length - 1 - idx) * 0.03}) translateY(${(cards.length - 1 - idx) * 6}px)`;
+      });
+
+      let current = 0;
+      cards.slice().reverse().forEach((card) => {
+        let startX = 0;
+        let dragging = false;
+
+        const nextCard = () => {
+          if (card.classList.contains("hidden-card")) return;
+          card.classList.add("hidden-card");
+          current++;
+          if (current >= cards.length) {
+            setTimeout(showHeartCollage, 380);
+          }
+        };
+
+        card.addEventListener("pointerdown", (e) => {
+          dragging = true;
+          startX = e.clientX;
+          card.style.transition = "none";
+        });
+
+        window.addEventListener("pointermove", (e) => {
+          if (!dragging) return;
+          const dx = e.clientX - startX;
+          card.style.transform = `translateX(${dx}px) rotate(${dx * 0.04}deg)`;
+        });
+
+        window.addEventListener("pointerup", (e) => {
+          if (!dragging) return;
+          dragging = false;
+          card.style.transition = "";
+          const dx = e.clientX - startX;
+          if (Math.abs(dx) > 85) {
+            nextCard();
+          } else {
+            card.style.transform = "";
+          }
+        });
+
+        card.addEventListener("click", () => {
+          if (Math.abs(startX) < 5) nextCard();
+        });
+      });
+    }
+
+    function showHeartCollage() {
+      deck.style.display = "none";
+      collage.innerHTML = "";
+      collage.classList.add("active");
+
+      const rect = collage.getBoundingClientRect();
+      const cx = rect.width / 2;
+      const cy = rect.height / 2 + 12;
+      const scale = Math.min(rect.width, rect.height) * 0.026;
+      const count = 28;
+
+      for (let i = 0; i < count; i++) {
+        const t = (i / count) * Math.PI * 2;
+        const hx = 16 * Math.pow(Math.sin(t), 3);
+        const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+
+        const tile = document.createElement("div");
+        tile.className = "tile";
+        tile.style.left = `${cx}px`;
+        tile.style.top = `${cy}px`;
+
+        const img = document.createElement("img");
+        img.src = PHOTOS[i % PHOTOS.length];
+        img.alt = `Kenangan ${i + 1}`;
+        tile.appendChild(img);
+        collage.appendChild(tile);
+
+        setTimeout(() => {
+          tile.style.left = `${cx + hx * scale}px`;
+          tile.style.top = `${cy + hy * scale}px`;
+          tile.classList.add("assembled");
+        }, 60 + i * 45);
+      }
+    }
+
+    function runIntro() {
+      clearTimers();
+      mode = "matrix";
+      stage.classList.remove("active");
+      collage.classList.remove("active");
+      deck.style.display = "flex";
+      introText.style.display = "block";
+      setupDeck();
+
+      let elapsed = 0;
+      INTRO_STEPS.forEach((step) => {
+        timeouts.push(setTimeout(() => {
+          introText.classList.remove("show");
+          setTimeout(() => {
+            introText.textContent = step.text;
+            introText.classList.add("show");
+          }, 120);
+        }, elapsed));
+        elapsed += step.duration;
+      });
+
+      timeouts.push(setTimeout(() => {
+        introText.classList.remove("show");
+        introText.style.display = "none";
+        mode = "stars";
+        stage.classList.add("active");
+      }, elapsed + 200));
+    }
+
+    btnReplay.addEventListener("click", runIntro);
+
+    btnMusic.addEventListener("click", () => {
+      if (!bgm.querySelector("source").src) {
+        alert("Masukkan URL/file MP3 ke tag <audio id='bgm'> terlebih dahulu.");
+        return;
+      }
+      if (bgm.paused) {
+        bgm.play();
+        btnMusic.textContent = "Musik: ON";
+      } else {
+        bgm.pause();
+        btnMusic.textContent = "Musik: OFF";
+      }
+    });
+
+    window.addEventListener("resize", resize);
+    resize();
+    drawFrame();
+    runIntro();
+  </script>
+</body>
+</html>
